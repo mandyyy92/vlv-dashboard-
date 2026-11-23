@@ -1306,15 +1306,6 @@ function ScheduleTab(){
 
   return(<>
     {etaMsg&&selectedDay&&<div style={{position:"fixed",top:16,left:"50%",transform:"translateX(-50%)",zIndex:1100,padding:"10px 18px",borderRadius:10,fontSize:14,fontWeight:700,boxShadow:"0 8px 24px rgba(15,23,42,0.18)",...(etaMsg.ok?{background:"#DCFCE7",color:"#15803D",border:"1px solid #86EFAC"}:{background:"#FEE2E2",color:"#B91C1C",border:"1px solid #FCA5A5"})}}>{etaMsg.text}</div>}
-    {/* 헤더 */}
-    <div style={{background:"#FFF",borderRadius:14,padding:"20px 28px",border:"1px solid #E2E8F0",marginBottom:16,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-      <div style={{display:"flex",alignItems:"center",gap:10}}>
-        <span style={{fontSize:22}}>📅</span>
-        <span style={{fontSize:19,fontWeight:700,color:"#0F172A"}}>입고 스케줄 관리</span>
-      </div>
-      {(()=>{const _t=new Date();return(<div style={{fontSize:15,fontWeight:600,color:"#3B82F6"}}>{_t.getFullYear()}년 {_t.getMonth()+1}월 {_t.getDate()}일</div>);})()}
-    </div>
-
     {/* 상단 요약: 이번주 입고건(생산·프린팅 외주 분리) / 입고대기 현황(선택된 탭 기준) — 캘린더와 같은 카드 단위 */}
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(320px,1fr))",gap:16,marginBottom:16,alignItems:"stretch"}}>
       {/* 왼쪽: 이번주 입고건 — show_date 가 이번 주(월~일)이고 잔량 있는 카드, 두 소스 합계 + 소스별 박스 */}
