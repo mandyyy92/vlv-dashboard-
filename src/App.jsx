@@ -231,7 +231,7 @@ async function enqueueReceivedDate(rows){
 // sheet_edit_queue 의 pending / error 행 → {row_key:{status,message}} (같은 row_key 는 error 우선). 실패해도 빈 객체.
 async function fetchSheetQueue(source){
   try{
-    const r=await fetch(`${SUPABASE_URL}/rest/v1/sheet_edit_queue?select=id,row_key,field,status,message&target=eq.${source}&status=in.(pending,error)`,{headers:sbHeaders});
+    const r=await fetch(`${SUPABASE_URL}/rest/v1/sheet_edit_queue?select=id,row_key,field,new_value,status,message&target=eq.${source}&status=in.(pending,error)`,{headers:sbHeaders});
     if(!r.ok){console.warn("[sheet_edit_queue] 응답 실패",r.status);return{};}
     const open=(await r.json())||[];
     if(open.length===0)return{};
@@ -249,7 +249,7 @@ async function fetchSheetQueue(source){
     const m={};
     open.forEach(x=>{
       if((lastDone[`${x.row_key}|${x.field}`]||0)>x.id)return;
-      const k=String(x.row_key);if(!m[k]||x.status==="error")m[k]={status:x.status,message:x.message||""};
+      const k=String(x.row_key);if(!m[k]||x.status==="error")m[k]={status:x.status,message:x.message||"",field:x.field,newValue:x.new_value};
     });
     return m;
   }catch(e){console.warn("[sheet_edit_queue] 호출 실패",e);return{};}
@@ -1285,10 +1285,12 @@ function ScheduleTab(){
   // 시트 반영 상태 뱃지 — error 우선(툴팁=message), 그다음 pending
   const queueBadge=(events)=>{
     const qs=events.map(e=>sheetQueue[String(e.rowKey)]).filter(Boolean);
-    const errs=events.every(e=>isDoneStatus(e.status))?[]:qs.filter(q=>q.status==="error");
+    // 실패 뒤 시트에 같은 날짜가 (손으로라도) 들어가 동기화됐으면 해결된 것 → 뱃지 숨김
+    const fixed=(e,q)=>q&&q.field==="revised_eta"&&q.newValue!=null&&String(e.revisedEta||"")===String(q.newValue);
+    const errs=events.every(e=>isDoneStatus(e.status))?[]:events.filter(e=>{const q=sheetQueue[String(e.rowKey)];return q&&q.status==="error"&&!fixed(e,q);}).map(e=>sheetQueue[String(e.rowKey)]);
     const base={flexShrink:0,fontSize:10,fontWeight:700,borderRadius:3,padding:"0 4px",whiteSpace:"nowrap"};
     if(errs.length)return <span title={[...new Set(errs.map(q=>q.message).filter(Boolean))].join(" / ")||"시트 반영 실패"} style={{...base,color:"#FFF",background:"#DC2626"}}>시트 반영 실패</span>;
-    if(qs.length)return <span title="구글 시트 반영 대기 중 (10분 주기)" style={{...base,color:"#64748B",background:"#F1F5F9",border:"1px solid #E2E8F0"}}>시트 대기</span>;
+    if(qs.some(q=>q.status==="pending"))return <span title="구글 시트 반영 대기 중 (10분 주기)" style={{...base,color:"#64748B",background:"#F1F5F9",border:"1px solid #E2E8F0"}}>시트 대기</span>;
     return null;
   };
 
