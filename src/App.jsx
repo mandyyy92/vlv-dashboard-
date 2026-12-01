@@ -246,9 +246,13 @@ async function fetchSheetQueue(source){
     }catch(_){}
     const lastDone={};
     later.forEach(x=>{const k=`${x.row_key}|${x.field}`;lastDone[k]=Math.max(lastDone[k]||0,x.id);});
+    // 같은 row_key·field 에 실패가 여러 번이면 가장 나중 요청만 본다(예전 날짜로 실패한 기록이 남아 '해결됨' 판정을 가리지 않게)
+    const lastOpen={};
+    open.forEach(x=>{const k=`${x.row_key}|${x.field}`;lastOpen[k]=Math.max(lastOpen[k]||0,x.id);});
     const m={};
     open.forEach(x=>{
       if((lastDone[`${x.row_key}|${x.field}`]||0)>x.id)return;
+      if(lastOpen[`${x.row_key}|${x.field}`]>x.id)return;
       const k=String(x.row_key);if(!m[k]||x.status==="error")m[k]={status:x.status,message:x.message||"",field:x.field,newValue:x.new_value};
     });
     return m;
